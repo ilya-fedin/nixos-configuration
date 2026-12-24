@@ -91,7 +91,6 @@ in {
     "zswap.max_pool_percent=90"
     "tsc=reliable"
     "pcie_acs_override=downstream,multifunction"
-    "amd_pstate=active"
     "mitigations=off"
     "panic=1"
     "quiet"
