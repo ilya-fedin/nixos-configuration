@@ -429,6 +429,8 @@ in {
   systemd.settings.Manager.DefaultOOMPolicy = "continue";
   systemd.user.settings.Manager.DefaultOOMPolicy = "continue";
 
+  systemd.settings.Manager.RuntimeWatchdogSec = mkIf (hostname == "beelink-ser5") "30s";
+
   systemd.packages = with pkgs; optionals (hostname == "asus-x421da" || hostname == "ms-7c94") [
     dconf
   ] ++ optionals (hostname == "beelink-ser5") [
