@@ -818,7 +818,7 @@ in {
   fonts = {
     packages = with pkgs; [
       nur.repos.ilya-fedin.exo2
-      cascadia-code
+      pkgs.nerd-fonts.caskaydia-cove
       unifont
       symbola
       joypixels
@@ -831,7 +831,7 @@ in {
     fontconfig.subpixel.rgba = "rgb";
     fontconfig.defaultFonts.sansSerif = [ "Exo 2" ];
     fontconfig.defaultFonts.serif = [ "Tinos" ];
-    fontconfig.defaultFonts.monospace = [ "Cascadia Code NF" ];
+    fontconfig.defaultFonts.monospace = [ "CaskaydiaCove Nerd Font Mono" ];
     fontconfig.defaultFonts.emoji = [ "JoyPixels" ];
     fontconfig.localConf = ''
       <?xml version="1.0"?>
