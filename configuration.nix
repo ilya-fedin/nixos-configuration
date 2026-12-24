@@ -565,13 +565,6 @@ in {
   services.kmscon.useXkbConfig = true;
   services.kmscon.config.term = "xterm-256color";
   services.bootvine.enable = true;
-  services.bootvine.settings.colors.header = {
-    segment-text = "#000000";
-    host-background = "gray";
-    system-background = "yellow";
-    generation-background = "cyan";
-    kernel-background = "green";
-  };
   services.logind.settings.Login = {
     KillUserProcesses = true;
     UserStopDelaySec = 0;
