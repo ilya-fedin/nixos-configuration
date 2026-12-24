@@ -94,8 +94,6 @@ in {
     "amd_pstate=active"
     "mitigations=off"
     "panic=1"
-    "nowatchdog"
-    "nmi_watchdog=0"
     "quiet"
     "rd.systemd.show_status=auto"
     "rd.udev.log_priority=3"
@@ -110,7 +108,7 @@ in {
    ++ optionals (hostname == "ms-7c94") [ "ahci" ]
    ++ optionals (hostname == "asus-x421da") [ "i8042" "atkbd" ]
    ++ optionals (hostname == "ms-7c94" || hostname == "beelink-ser5") [ "xhci_pci" "usbhid" ];
-  boot.blacklistedKernelModules = [ "iTCO_wdt" "sp5100_tco" "uvcvideo" ];
+  boot.blacklistedKernelModules = [ "uvcvideo" ];
 
   boot.extraModprobeConfig = ''
     options kvm halt_poll_ns=0
