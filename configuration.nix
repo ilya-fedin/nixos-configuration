@@ -95,8 +95,6 @@ in {
     "mitigations=off"
     "panic=1"
     "quiet"
-    "rd.systemd.show_status=auto"
-    "rd.udev.log_priority=3"
   ];
   boot.kernelModules = [ "kvm-amd" "bfq" ]
     ++ optional (hostname == "beelink-ser5") "vhci-hcd"
