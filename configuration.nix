@@ -59,22 +59,20 @@ in {
 
   nur.ilya-fedin.cache.enable = true;
 
-  fileSystems = {
-    "/" = {
-      device = "/dev/disk/by-partlabel/nixos";
-      fsType = "ext4";
-    };
+  fileSystems."/" = {
+    device = "/dev/disk/by-partlabel/nixos";
+    fsType = "ext4";
+  };
 
-    "/boot" = {
-      device = "/dev/disk/by-partlabel/boot";
-      fsType = "vfat";
-    };
-  } // optionalAttrs (hostname == "beelink-ser5") {
-    "/srv/nfs/media" = {
-      device = "/media";
-      fsType = "none";
-      options = [ "bind,x-systemd.automount" ];
-    };
+  fileSystems."/boot" = {
+    device = "/dev/disk/by-partlabel/boot";
+    fsType = "vfat";
+  };
+
+  fileSystems."/srv/nfs/media" = mkIf (hostname == "beelink-ser5") {
+    device = "/media";
+    fsType = "none";
+    options = [ "bind,x-systemd.automount" ];
   };
 
   swapDevices = optional (hostname == "asus-x421da" || hostname == "ms-7c94") {
@@ -140,7 +138,7 @@ in {
   ];
   hardware.sane.disabledDefaultBackends = optional (hostname == "beelink-ser5") "net";
 
-  services.saned = optionalAttrs (hostname == "beelink-ser5") {
+  services.saned = mkIf (hostname == "beelink-ser5") {
     enable = true;
     extraConfig = "0.0.0.0/0";
   };
@@ -148,11 +146,9 @@ in {
   networking.hostName = hostname;
   networking.dhcpcd.enable = false;
 
-  systemd.network.links = optionalAttrs (hostname == "ms-7c94" || hostname == "beelink-ser5") {
-    "40-eth0" = {
-      matchConfig.OriginalName = "eth0";
-      linkConfig.WakeOnLan = "magic";
-    };
+  systemd.network.links."40-eth0" = mkIf (hostname == "ms-7c94" || hostname == "beelink-ser5") {
+    matchConfig.OriginalName = "eth0";
+    linkConfig.WakeOnLan = "magic";
   };
 
   networking.networkmanager.enable = true;
@@ -408,13 +404,13 @@ in {
   programs.kde-pim.enable = false;
   programs.solaar.enable = hostname == "ms-7c94";
 
-  programs.firefox = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
+  programs.firefox = mkIf (hostname == "asus-x421da" || hostname == "ms-7c94") {
     enable = true;
     package = inputs.firefox.packages.${system}.firefox-devedition-bin;
     languagePacks = [ "ru" ];
   };
 
-  programs.digitalbitbox = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
+  programs.digitalbitbox = mkIf (hostname == "asus-x421da" || hostname == "ms-7c94") {
     enable = true;
     package = pkgs.bitbox;
   };
@@ -432,46 +428,50 @@ in {
     qbittorrent-nox
   ];
 
-  systemd.services = {
-    polkit.restartIfChanged = false;
-  } // optionalAttrs (hostname != "beelink-ser5") {
-    NetworkManager-wait-online.wantedBy = mkForce [];
-  } // optionalAttrs (hostname == "beelink-ser5") {
-    power-profiles-daemon.wantedBy = [ "multi-user.target" ];
+  systemd.services.polkit.restartIfChanged = false;
 
-    airsaned = {
-      environment = {
-        SANE_CONFIG_DIR = "/etc/sane-config";
-        LD_LIBRARY_PATH = "/etc/sane-libs";
-      };
-      serviceConfig = {
-        User = "scanner";
-        Group = "scanner";
-      };
-      wantedBy = [ "multi-user.target" ];
+  systemd.services.NetworkManager-wait-online = mkIf (hostname != "beelink-ser5") {
+    wantedBy = mkForce [];
+  };
+
+  systemd.services.power-profiles-daemon = mkIf (hostname == "beelink-ser5") {
+    wantedBy = [ "multi-user.target" ];
+  };
+
+  systemd.services.airsaned = mkIf (hostname == "beelink-ser5") {
+    environment = {
+      SANE_CONFIG_DIR = "/etc/sane-config";
+      LD_LIBRARY_PATH = "/etc/sane-libs";
     };
+    serviceConfig = {
+      User = "scanner";
+      Group = "scanner";
+    };
+    wantedBy = [ "multi-user.target" ];
+  };
 
-    plex.serviceConfig = {
+  systemd.services.plex = mkIf (hostname == "beelink-ser5") {
+    serviceConfig = {
       KillSignal = mkForce null;
       TimeoutStopSec = 10;
     };
+  };
   
-    "udisks-mount@" = {
-      requires = [ "udisks2.service" ];
-      after = [ "udisks2.service" ];
-      serviceConfig = with pkgs; {
-        Type = "oneshot";
-        ExecStart = "${getExe' udisks "udisksctl"} mount -b %I";
-        ExecStop = "${getExe' udisks "udisksctl"} unmount -b %I";
-        RemainAfterExit = "yes";
-      };
+  systemd.services."udisks-mount@" = mkIf (hostname == "beelink-ser5") {
+    requires = [ "udisks2.service" ];
+    after = [ "udisks2.service" ];
+    serviceConfig = with pkgs; {
+      Type = "oneshot";
+      ExecStart = "${getExe' udisks "udisksctl"} mount -b %I";
+      ExecStop = "${getExe' udisks "udisksctl"} unmount -b %I";
+      RemainAfterExit = "yes";
     };
+  };
 
-    "qbittorrent-nox@ilya" = {
-      overrideStrategy = "asDropin";
-      wantedBy = [ "multi-user.target" ];
-      serviceConfig.ExecStartPre = "-${getExe' pkgs.systemd "udevadm"} settle --timeout=180";
-    };
+  systemd.services."qbittorrent-nox@ilya" = mkIf (hostname == "beelink-ser5") {
+    overrideStrategy = "asDropin";
+    wantedBy = [ "multi-user.target" ];
+    serviceConfig.ExecStartPre = "-${getExe' pkgs.systemd "udevadm"} settle --timeout=180";
   };
 
   systemd.tmpfiles.rules = optional (hostname == "asus-x421da") "w /sys/power/image_size - - - - 2147483648";
@@ -569,7 +569,7 @@ in {
   security.run0.sudo-shim.enable = true;
   security.sudo.enable = false;
   security.polkit.enable = true;
-  security.polkit.extraConfig = optionalString (hostname == "beelink-ser5") ''
+  security.polkit.extraConfig = mkIf (hostname == "beelink-ser5") ''
     polkit.addRule(function(action, subject) {
       var YES = polkit.Result.YES;
       var permission = {
@@ -599,7 +599,7 @@ in {
   services.udisks2.enable = true;
   services.upower.enable = true;
   services.power-profiles-daemon.enable = hostname != "asus-x421da";
-  services.tlp = optionalAttrs (hostname == "asus-x421da") {
+  services.tlp = mkIf (hostname == "asus-x421da") {
     enable = true;
     pd.enable = true;
     package = pkgs.tlp;
@@ -649,41 +649,39 @@ in {
   services.samba.nsswins = true;
   services.samba-wsdd.enable = true;
 
-  services.samba.settings = {
-    global = {
-      workgroup = "WORKGROUP";
-      "server min protocol" = "NT1";
-      "client min protocol" = "NT1";
-      "ntlm auth" = "yes";
-      "map to guest" = "bad user";
-      "guest account" = "ilya";
-    } // optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
-      "usershare path" = "/var/lib/samba/usershares";
-      "usershare max shares" = "100";
-      "usershare allow guests" = "yes";
-      "usershare owner only" = "yes";
-    };
-  } // optionalAttrs (hostname == "beelink-ser5") {
-    media = {
-      path = "/media";
-      available = "yes";
-      browsable = "yes";
-      public = "yes";
-      writable = "yes";
-      "create mask" = "0777";
-      "directory mask" = "0777";
-    };
+  services.samba.settings.global = {
+    workgroup = "WORKGROUP";
+    "server min protocol" = "NT1";
+    "client min protocol" = "NT1";
+    "ntlm auth" = "yes";
+    "map to guest" = "bad user";
+    "guest account" = "ilya";
+  } // optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
+    "usershare path" = "/var/lib/samba/usershares";
+    "usershare max shares" = "100";
+    "usershare allow guests" = "yes";
+    "usershare owner only" = "yes";
+  };
+
+  services.samba.settings.media = mkIf (hostname == "beelink-ser5") {
+    path = "/media";
+    available = "yes";
+    browsable = "yes";
+    public = "yes";
+    writable = "yes";
+    "create mask" = "0777";
+    "directory mask" = "0777";
   };
 
   services.nfs.server.enable = hostname == "beelink-ser5";
-  services.nfs.server.exports = optionalString (hostname == "beelink-ser5") ''
+  services.nfs.server.exports = mkIf (hostname == "beelink-ser5") ''
     /srv/nfs     *(rw,sync,crossmnt,fsid=0)
     /srv/nfs/media *(rw,sync,all_squash,insecure,anonuid=1000,anongid=1000)
   '';
 
   services.rpcbind.enable = hostname == "beelink-ser5";
   services.plex.enable = hostname == "beelink-ser5";
-  services.webhook = optionalAttrs (hostname == "beelink-ser5") {
+  services.webhook = mkIf (hostname == "beelink-ser5") {
     enable = true;
     user = "root";
     group = "root";
@@ -708,30 +706,27 @@ in {
   virtualisation.lxc.enable = hostname == "ms-7c94";
   virtualisation.spiceUSBRedirection.enable = true;
 
-  virtualisation.libvirtd = {
-    enable = true;
-    onShutdown = "shutdown";
-    qemu.package = pkgs.qemu_kvm;
-  } // optionalAttrs (hostname == "ms-7c94") {
-    hooks.qemu.win11 = pkgs.writeShellScript "win11" ''
-      if [ "$1" != "win11" ]; then
-        exit
-      fi
+  virtualisation.libvirtd.enable = true;
+  virtualisation.libvirtd.onShutdown = "shutdown";
+  virtualisation.libvirtd.qemu.package = pkgs.qemu_kvm;
+  virtualisation.libvirtd.hooks.qemu.win11 = mkIf (hostname == "ms-7c94") (pkgs.writeShellScript "win11" ''
+    if [ "$1" != "win11" ]; then
+      exit
+    fi
 
-      case $2 in
-        prepare)
-          systemctl stop display-manager
-          systemctl stop user@\*
-          modprobe -r amdgpu
-          ;;
-        release)
-          modprobe amdgpu
-          systemctl --no-block restart systemd-vconsole-setup
-          systemctl --no-block start display-manager
-          ;;
-        esac
-    '';
-  };
+    case $2 in
+      prepare)
+        systemctl stop display-manager
+        systemctl stop user@\*
+        modprobe -r amdgpu
+        ;;
+      release)
+        modprobe amdgpu
+        systemctl --no-block restart systemd-vconsole-setup
+        systemctl --no-block start display-manager
+        ;;
+      esac
+  '');
 
   hardware.alsa.enablePersistence = hostname == "ms-7c94";
   security.rtkit.enable = true;
@@ -766,12 +761,12 @@ in {
 
   services.graphical-desktop.enable = true;
 
-  services.xserver = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
+  services.xserver = mkIf (hostname == "asus-x421da" || hostname == "ms-7c94") {
     xkb.layout = "us,ru";
     xkb.options = "grp:win_space_toggle,lv3:ralt_switch,misc:typo";
   };
 
-  services.greetd = optionalAttrs (hostname == "beelink-ser5") {
+  services.greetd = mkIf (hostname == "beelink-ser5") {
     enable = true;
     restart = true;
     settings = rec {
@@ -795,7 +790,7 @@ in {
     };
   };
 
-  services.displayManager = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
+  services.displayManager = mkIf (hostname == "asus-x421da" || hostname == "ms-7c94") {
     plasma-login-manager.enable = true;
     autoLogin.enable = true;
     autoLogin.user = "ilya";
@@ -884,9 +879,7 @@ in {
     isNormalUser = true;
   };
 
-  users.groups = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
-    sambashare = {};
-  };
+  users.groups.sambashare = mkIf (hostname == "asus-x421da" || hostname == "ms-7c94") {};
 
   system.stateVersion = "26.05";
 }
