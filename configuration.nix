@@ -771,7 +771,6 @@ in {
     xkb.options = "grp:win_space_toggle,lv3:ralt_switch,misc:typo";
   };
 
-
   services.greetd = optionalAttrs (hostname == "beelink-ser5") {
     enable = true;
     restart = true;
