@@ -101,8 +101,8 @@ in {
 
   boot.initrd.includeDefaultModules = false;
   boot.initrd.availableKernelModules = [ "sd_mod" "ext4" "amdgpu" ]
-   ++ optionals (hostname == "asus-x421da" || hostname == "beelink-ser5") [ "nvme" ]
-   ++ optionals (hostname == "ms-7c94") [ "ahci" ]
+   ++ optional (hostname == "asus-x421da" || hostname == "beelink-ser5") "nvme"
+   ++ optional (hostname == "ms-7c94") "ahci"
    ++ optionals (hostname == "asus-x421da") [ "i8042" "atkbd" ]
    ++ optionals (hostname == "ms-7c94" || hostname == "beelink-ser5") [ "xhci_pci" "usbhid" ];
   boot.blacklistedKernelModules = [ "uvcvideo" ];
@@ -141,7 +141,7 @@ in {
     nur.repos.ilya-fedin.hplipWithPlugin
     sane-airscan
   ];
-  hardware.sane.disabledDefaultBackends = optionals (hostname == "beelink-ser5") [ "net" ];
+  hardware.sane.disabledDefaultBackends = optional (hostname == "beelink-ser5") "net";
 
   services.saned = optionalAttrs (hostname == "beelink-ser5") {
     enable = true;
@@ -625,9 +625,7 @@ in {
   services.speechd.enable = false;
 
   services.dbus.implementation = "broker";
-  services.dbus.packages = with pkgs; optionals (hostname == "asus-x421da" || hostname == "ms-7c94") [
-    dconf
-  ];
+  services.dbus.packages = optional (hostname == "asus-x421da" || hostname == "ms-7c94") pkgs.dconf;
 
   services.printing.enable = true;
   services.printing.startWhenNeeded = hostname == "asus-x421da" || hostname == "ms-7c94";
@@ -743,36 +741,34 @@ in {
 
   hardware.alsa.enablePersistence = hostname == "ms-7c94";
   security.rtkit.enable = true;
-  services.pipewire = optionalAttrs (hostname == "ms-7c94") {
-    wireplumber.configPackages = singleton (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-alsa-custom.conf" ''
-      monitor.alsa.rules = [
-        {
-          matches = [
-            {
-              device.name = "alsa_card.pci-0000_2d_00.1"
-            }
-          ]
-          actions = {
-            update-props = {
-              api.alsa.use-acp = false
-            }
+  services.pipewire.wireplumber.configPackages = optional (hostname == "ms-7c94") (pkgs.writeTextDir "share/wireplumber/wireplumber.conf.d/51-alsa-custom.conf" ''
+    monitor.alsa.rules = [
+      {
+        matches = [
+          {
+            device.name = "alsa_card.pci-0000_2d_00.1"
+          }
+        ]
+        actions = {
+          update-props = {
+            api.alsa.use-acp = false
           }
         }
-        {
-          matches = [
-            {
-              node.name = "~alsa_output.pci-0000_2d_00.1.playback.*"
-            }
-          ]
-          actions = {
-            update-props = {
-              session.suspend-timeout-seconds = 0
-            }
+      }
+      {
+        matches = [
+          {
+            node.name = "~alsa_output.pci-0000_2d_00.1.playback.*"
+          }
+        ]
+        actions = {
+          update-props = {
+            session.suspend-timeout-seconds = 0
           }
         }
-      ]
-    '');
-  };
+      }
+    ]
+  '');
 
   services.graphical-desktop.enable = true;
 
