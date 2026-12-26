@@ -54,7 +54,6 @@ in {
   nix.settings.trusted-users = [ "root" "@wheel" ];
   nix.settings.experimental-features = [ "nix-command" "flakes" ];
   nix.channel.enable = false;
-  nix.registry.self.flake = inputs.self;
   nix.registry.nixpkgs.flake = inputs.nixpkgs;
 
   nur.ilya-fedin.cache.enable = true;
