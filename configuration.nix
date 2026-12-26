@@ -131,10 +131,7 @@ in {
   hardware.ksm.enable = true;
   hardware.bluetooth.enable = true;
   hardware.usb-modeswitch.enable = true;
-
-  hardware.logitech.wireless = optionalAttrs (hostname == "ms-7c94") {
-    enable = true;
-  };
+  hardware.logitech.wireless.enable = hostname == "ms-7c94";
 
   hardware.sane.enable = true;
   hardware.sane.extraBackends = with pkgs; [
@@ -409,10 +406,7 @@ in {
 
   programs.xwayland.defaultFontPath = "";
   programs.kde-pim.enable = false;
-
-  programs.solaar = optionalAttrs (hostname == "ms-7c94") {
-    enable = true;
-  };
+  programs.solaar.enable = hostname == "ms-7c94";
 
   programs.firefox = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
     enable = true;
@@ -809,9 +803,7 @@ in {
     defaultSession = "plasma";
   };
 
-  services.desktopManager.plasma6 = optionalAttrs (hostname == "asus-x421da" || hostname == "ms-7c94") {
-    enable = true;
-  };
+  services.desktopManager.plasma6.enable = hostname == "asus-x421da" || hostname == "ms-7c94";
 
   fonts = {
     packages = with pkgs; [
